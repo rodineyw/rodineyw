@@ -1,0 +1,69 @@
+name: Activity Graph
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+
+concurrency:
+  group: activity-graph
+  cancel-in-progress: true
+
+env:
+  # Pinned commit of Ashutosh00710/github-readme-activity-graph (bump manually to update)
+  GRAPH_REPO: Ashutosh00710/github-readme-activity-graph
+  GRAPH_REF: ac2deae3056472010f5bf38906287edaa84b97d5
+  GRAPH_QUERY: username=rodineyw&theme=react-dark&hide_border=true&area=true&timezone=America/Sao_Paulo&custom_title=Activity%20Graph
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout profile repo
+        uses: actions/checkout@v4
+
+      - name: Checkout activity graph generator
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.GRAPH_REPO }}
+          ref: ${{ env.GRAPH_REF }}
+          path: .graph-generator
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build generator
+        working-directory: .graph-generator
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: Render SVG
+        working-directory: .graph-generator
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PORT: "5100"
+        run: |
+          node dist/main.js &
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null "http://localhost:5100/" && break
+            sleep 1
+          done
+          mkdir -p "$GITHUB_WORKSPACE/assets"
+          curl -sf -o graph.svg "http://localhost:5100/graph?${GRAPH_QUERY}"
+          grep -q "<svg" graph.svg || { echo "Generator did not return an SVG"; cat graph.svg; exit 1; }
+          mv graph.svg "$GITHUB_WORKSPACE/assets/activity-graph.svg"
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/activity-graph.svg
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "chore: update activity graph"
+          git push
