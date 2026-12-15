@@ -69,7 +69,7 @@
 
 <div align="center">
   <a href="https://github.com/rodineyw?tab=repositories">
-    <img src="https://github-stats-extended.vercel.app/api?username=rodineyw&theme=gotham&show_icons=true&count_private=true&include_all_commits=true&hide_border=true&cache_seconds=1800" width="48%" alt="GitHub Stats"/>
+    <img src="./assets/github-stats.svg" width="48%" alt="GitHub Stats"/>
   </a>
   <a href="https://github.com/rodineyw?tab=stars">
     <img src="https://streak-stats.demolab.com/?user=rodineyw&theme=gotham&hide_border=true&count_private=true&timezone=America/Sao_Paulo&cache_seconds=1800" width="48%" alt="Streak Stats"/>
