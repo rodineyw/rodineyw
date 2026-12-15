@@ -1,4 +1,4 @@
-name: Activity Graph
+name: Profile Cards
 
 permissions:
   contents: write
@@ -59,11 +59,20 @@ jobs:
           grep -q "<svg" graph.svg || { echo "Generator did not return an SVG"; cat graph.svg; exit 1; }
           mv graph.svg "$GITHUB_WORKSPACE/assets/activity-graph.svg"
 
+      - name: Generate stats card (includes private repos via PAT)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: username=rodineyw&theme=gotham&show_icons=true&count_private=true&include_all_commits=true&hide_border=true
+          path: assets/github-stats.svg
+          token: ${{ secrets.STATS_PAT }}
+          fail_on_error: true
+
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/activity-graph.svg
+          git add assets/activity-graph.svg assets/github-stats.svg
           git diff --cached --quiet && { echo "No changes"; exit 0; }
-          git commit -m "chore: update activity graph"
+          git commit -m "chore: update profile cards"
           git push
